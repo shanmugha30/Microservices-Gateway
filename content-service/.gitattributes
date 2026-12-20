@@ -1,0 +1,81 @@
+/mvnw text eol=lf
+*.cmd text eol=crlf
+
+# ==============================
+# Maven Build Files
+# ==============================
+**/target/
+**/bin/
+**/build/
+**/out/
+
+# ==============================
+# Java Compiled Files
+# ==============================
+*.class
+*.log
+
+# ==============================
+# Spring Tool Suite / Eclipse
+# ==============================
+**/.settings/
+**/.metadata/
+**/.classpath
+**/.project
+**/.factorypath
+**/.springBeans
+**/.sts4-cache/
+**/.apt_generated/
+
+# ==============================
+# VS Code
+# ==============================
+**/.vscode/
+*.code-workspace
+
+# ==============================
+# IntelliJ IDEA
+# ==============================
+**/.idea/
+*.iml
+*.iws
+*.ipr
+
+# ==============================
+# Environment Variables / Secrets
+# ==============================
+.env
+.env.*
+**/application-local.properties
+**/application-local.yml
+**/application-local.yaml
+*.pem
+*.key
+*.p12
+*.jks
+
+# ==============================
+# Temporary Files
+# ==============================
+*.tmp
+*.bak
+*.swp
+*~
+*.orig
+
+# ==============================
+# Operating System Files
+# ==============================
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ==============================
+# Maven Temporary Files
+# ==============================
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
