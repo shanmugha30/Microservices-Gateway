@@ -1,29 +1,15 @@
 import { useRef } from "react";
 import { DEV_CONNECT_CREATE_POST } from "../utils/constants";
-
-
+import api from "../api/axiosConfig";
 
 export default function PROFILE(props) {
 
     const content=useRef(null);
     const createPost=async(event)=>{
         event.preventDefault();
-        const token=localStorage.getItem("token");
-        const data=await fetch(DEV_CONNECT_CREATE_POST,{
-            method:"POST",
-            headers: {
-                "Authorization": `Bearer ${token}`,
-                 "Content-Type": "application/json"
-            },
-            body:JSON.stringify({
-                content:content.current.value
-            })
-
+        await api.post(DEV_CONNECT_CREATE_POST, {
+            content: content.current.value
         });
-
-        if(!data.ok){
-            throw new Error(`Failed to create post: ${data.status}`);
-        }
     };
 
     return (

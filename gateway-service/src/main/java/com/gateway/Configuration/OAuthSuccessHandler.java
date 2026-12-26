@@ -15,6 +15,8 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.server.ServerWebExchange;
 
 import com.gateway.Service.UserServiceClient;
+import com.gateway.cookie.CookieService;
+import com.gateway.cookie.RefreshTokenService;
 import com.gateway.model.UserRequest;
 
 import reactor.core.publisher.Mono;
@@ -27,12 +29,17 @@ public class OAuthSuccessHandler
         private final UserServiceClient userServiceClient;
         private final JwtService jwtService;
         private final ObjectMapper objectMapper;
+        private final RefreshTokenService refreshTokenService;
+        private final CookieService cookieService;
 
         public OAuthSuccessHandler(UserServiceClient userServiceClient, JwtService jwtService,
-                        ObjectMapper objectMapper) {
+                        ObjectMapper objectMapper, RefreshTokenService refreshTokenService,
+                        CookieService cookieService) {
                 this.userServiceClient = userServiceClient;
                 this.jwtService = jwtService;
                 this.objectMapper = objectMapper;
+                this.refreshTokenService = refreshTokenService;
+                this.cookieService = cookieService;
         }
 
         @Override
@@ -44,11 +51,10 @@ public class OAuthSuccessHandler
                 if (!Boolean.TRUE.equals(oidcuser.getEmailVerified())) {
                         return Mono.error(new IllegalStateException("Email not verified"));
                 }
-
+                System.out.println("Success response");
                 return userServiceClient.registerUser(oidcuser)
                                 .switchIfEmpty(Mono.error(new IllegalStateException("User registration failed")))
-                                .map(user -> jwtService.generateToken(user))
-                                .flatMap(token -> {
+                                .flatMap(user -> {
                                         // Map<String,Object> response=Map.of(
                                         // "access_token",token,
                                         // "token_type","Bearer",
@@ -62,13 +68,30 @@ public class OAuthSuccessHandler
                                         // }catch(Exception e){
                                         // return Mono.error(new IllegalStateException("Failed to serialize response"));
                                         // }
-                                        ServerHttpResponse httpResponse = exchange.getResponse();
+                                        String accessToken =jwtService.generateToken(user);
+
+                return refreshTokenService.generateRefreshToken(user.userId().toString(),user.email(),user.role())
+                .flatMap(refreshToken -> {
+
+                        ServerHttpResponse response =exchange.getResponse();
+                        cookieService.addAccessTokenCookie(
+                                response,
+                                accessToken
+                        );
+                        cookieService.addRefreshTokenCookie(
+                                response,
+                                refreshToken.token()
+                        );
+
+                        ServerHttpResponse httpResponse = exchange.getResponse();
                                         // httpResponse.getHeaders().setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
                                         // httpResponse.getHeaders().setCacheControl("no-store");
-                                        httpResponse.setStatusCode(HttpStatus.FOUND);
-                                        httpResponse.getHeaders().setLocation(
-                                                        URI.create("http://localhost:5173/#access_token=" + token));
-                                        return httpResponse.setComplete();
+                        httpResponse.setStatusCode(HttpStatus.FOUND);
+                        httpResponse.getHeaders().setLocation(URI.create("http://localhost:5173/"));
+                        httpResponse.getHeaders().setCacheControl("no-store");
+                        return httpResponse.setComplete();
+
+                });
                                         // return httpResponse
                                         //                 .writeWith(Mono.just(httpResponse.bufferFactory().wrap(bytes)));
                                 });

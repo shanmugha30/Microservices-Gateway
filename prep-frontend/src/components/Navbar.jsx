@@ -1,14 +1,22 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import api, { AUTH_STATE_CHANGED_EVENT } from "../api/axiosConfig";
 import Icon from "./Icons";
 
 export default function Navbar({ onMenuClick }) {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
-  function signOut() {
-    localStorage.removeItem("token");
-    navigate("/", { replace: true });
+  async function signOut() {
+    setLogoutError("");
+    try {
+      await api.post("/auth/logout");
+      window.dispatchEvent(new Event(AUTH_STATE_CHANGED_EVENT));
+      navigate("/", { replace: true });
+    } catch (error) {
+      setLogoutError(error.response?.data?.message || "Sign out failed. Please try again.");
+    }
   }
 
   return (
@@ -46,6 +54,7 @@ export default function Navbar({ onMenuClick }) {
               <button onClick={signOut} type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-slate-600 hover:bg-slate-50">
                 <Icon name="logout" size={16} /> Sign out
               </button>
+              {logoutError && <p className="px-3 py-2 text-xs text-red-600" role="alert">{logoutError}</p>}
             </div>
           )}
         </div>

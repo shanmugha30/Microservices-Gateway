@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "../api/axiosConfig";
 import Icon from "../components/Icons";
 import Loader from "../components/Loader";
 import Notice from "../components/Notice";
-import Pagination from "../components/Pagination";
 
 const PAGE_SIZE = 5;
 
@@ -15,8 +14,8 @@ function parseQuestions(payload) {
     : result?.questions ?? result?.content ?? result?.items ?? result?.topic?.questions ?? [];
   return {
     questions,
-    totalPages: result?.totalPages ?? result?.page?.totalPages ?? null,
-    totalElements: result?.totalElements ?? result?.page?.totalElements ?? null,
+    hasNext: result?.hasNext ?? false,
+    nextCursor: result?.nextCursor ?? null,
   };
 }
 
@@ -32,28 +31,32 @@ export default function QuestionsPage() {
   const controllerRef = useRef(null);
 
   const loadQuestions = useCallback(async (currentCursor) => {
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    loadingRef.current = true;
     setLoading(true);
     setError("");
     try {
       const { data } = await api.get(`/api/v1/topic/${encodeURIComponent(topicId)}`, {
         params: { cursor: currentCursor, size: PAGE_SIZE },
-        signal,
+        signal: controller.signal,
       });
       const result = parseQuestions(data);
       setQuestions(prev =>
-            currentCursor === null
-                ? data.questions
-                : [...prev, ...data.questions]
-        );
-
-        setCursor(data.nextCursor);
-        setHasNext(data.hasNext);
+        currentCursor === null ? result.questions : [...prev, ...result.questions]
+      );
+      setCursor(result.nextCursor);
+      setHasNext(result.hasNext);
     } catch (requestError) {
       if (requestError.code !== "ERR_CANCELED") {
         setError(requestError.response?.data?.message || "We couldn't load the questions. Please try again.");
       }
     } finally {
-      if (!signal?.aborted) setLoading(false);
+      if (!controller.signal.aborted) {
+        loadingRef.current = false;
+        setLoading(false);
+        if (controllerRef.current === controller) controllerRef.current = null;
+      }
     }
   }, [topicId]);
 
@@ -62,7 +65,7 @@ export default function QuestionsPage() {
     setCursor(null);
     setHasNext(true);
     loadQuestions(null);
-      return () => {
+    return () => {
       controllerRef.current?.abort();
       controllerRef.current = null;
       loadingRef.current = false;

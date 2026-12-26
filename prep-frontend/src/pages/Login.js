@@ -1,6 +1,7 @@
-import { useRef, useState } from "react";
-import {DEV_CONNECT_LOGIN,DEV_CONNECT_ME} from  "../utils/constants";
+import { useRef } from "react";
+import { DEV_CONNECT_LOGIN } from "../utils/constants";
 import { useNavigate } from "react-router-dom";
+import api from "../api/axiosConfig";
 
 export default function Login(props) {
 
@@ -10,27 +11,11 @@ export default function Login(props) {
     const password = useRef(null);
 
     const validateUser=async()=>{
-
-        const data=await fetch(DEV_CONNECT_LOGIN,{
-            method:"POST",
-            headers:{
-                 "Content-Type": "application/json"
-            },
-            body:JSON.stringify({
-                email:email.current.value,
-                password:password.current.value
-            })
+        await api.post(DEV_CONNECT_LOGIN,{
+            email:email.current.value,
+            password:password.current.value
         });
-
-        if(!data.ok){
-            console.log(data.status);
-            return ;
-        }
-        const token=await data.text();//jwt token
-        console.log(token);
-        localStorage.setItem("token",token);
         navigate("/home");
-
     }
 
 

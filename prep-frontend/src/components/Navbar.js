@@ -1,6 +1,7 @@
 import { useDispatch, useSelector } from "react-redux";
 import { removeUser } from "../utils/userSlice";
 import { useNavigate } from "react-router-dom";
+import api, { AUTH_STATE_CHANGED_EVENT } from "../api/axiosConfig";
 
 export default function Navbar(props) {
     const user=useSelector((store) => store.user);
@@ -8,9 +9,10 @@ export default function Navbar(props) {
 
     const navigate=useNavigate();
 
-    const handleLogout=()=>{
+    const handleLogout=async()=>{
+        await api.post("/auth/logout");
         dispatch(removeUser());
-        localStorage.removeItem("token");
+        window.dispatchEvent(new Event(AUTH_STATE_CHANGED_EVENT));
         navigate("/");
         
     }

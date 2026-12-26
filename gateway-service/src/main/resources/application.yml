@@ -1,10 +1,10 @@
 server:
   port: 8080
 
-# logging:
-#   level:
-#     org.springframework.security: TRACE
-#     org.springframework.security.oauth2: TRACE
+logging:
+  level:
+    org.springframework.security: TRACE
+    org.springframework.security.oauth2: TRACE
 
 management:
   endpoints:
@@ -15,6 +15,10 @@ management:
 spring:
   application:
     name: gateway-service
+  r2dbc:
+    url: r2dbc:postgresql://localhost:5432/DevConnect
+    username: postgres
+    password: postgres
   cloud:
     gateway:
       server:
