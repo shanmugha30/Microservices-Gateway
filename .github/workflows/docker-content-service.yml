@@ -43,7 +43,7 @@ jobs:
         tags: v3
         registry: docker.io
         directory: content-service
-        dockerfile: Dockerfile
+        dockerfile: content-service/Dockerfile
         username: ${{ secrets.DOCKER_USERNAME }}
         password: ${{ secrets.DOCKER_PASSWORD }}
 
